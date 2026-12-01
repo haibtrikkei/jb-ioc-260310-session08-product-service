@@ -1,0 +1,42 @@
+
+services:
+  product-service:
+    image: ghcr.io/haibtrikkei/jb260310-session10-product-service:${IMAGE_TAG:-latest}
+    container_name: product-service
+    restart: unless-stopped
+    ports:
+      - "8087:8087"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://product-db:5432/product_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: 1234$
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    depends_on:
+      product-db:
+        condition: service_healthy
+    networks:
+      - session08-network
+
+  product-db:
+    image: postgres:17-alpine
+    container_name: product-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234$
+      POSTGRES_DB: product_db
+    volumes:
+      - product-db-data:/var/lib/postgresql/data
+    networks:
+      - session08-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d product_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  product-db-data:
+networks:
+    session08-network:
+        driver: bridge
